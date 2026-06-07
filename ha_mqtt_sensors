@@ -1,0 +1,121 @@
+# ============================================================
+# ha_mqtt_sensors.yaml  (Edge AI 4편 / Phase 4-B)
+# Pico가 발행하는 esr/... 토픽을 HA 엔티티로 매핑합니다.
+#
+# 적용 위치:
+#   configuration.yaml 에 아래 mqtt: 블록을 추가
+#   (이미 mqtt: 가 있으면 sensor: 리스트만 합쳐 넣기)
+# 적용 후:
+#   개발자 도구 → YAML → "MQTT 항목" 또는 전체 재시작
+#
+# 모든 센서는 esr/status(online/offline) 가용성에 연동되어,
+# Pico가 꺼지면 대시보드에서 "사용 불가"로 표시됩니다.
+# ============================================================
+
+mqtt:
+  sensor:
+    # --- 온도 (BME280) ---
+    - name: "ESR Temperature"
+      unique_id: esr_temperature
+      state_topic: "esr/sensor/temperature"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      availability:
+        - topic: "esr/status"
+          payload_available: "online"
+          payload_not_available: "offline"
+      device: &esr_device
+        identifiers: ["esr_gesture_node"]
+        name: "ESR Gesture Node"
+        model: "Pico 2W + ESP32-CAM"
+        manufacturer: "ESR Platform"
+
+    # --- 습도 (BME280) ---
+    - name: "ESR Humidity"
+      unique_id: esr_humidity
+      state_topic: "esr/sensor/humidity"
+      unit_of_measurement: "%"
+      device_class: humidity
+      state_class: measurement
+      availability:
+        - topic: "esr/status"
+          payload_available: "online"
+          payload_not_available: "offline"
+      device: *esr_device
+
+    # --- 조도 (BH1750) ---
+    - name: "ESR Illuminance"
+      unique_id: esr_illuminance
+      state_topic: "esr/sensor/lux"
+      unit_of_measurement: "lx"
+      device_class: illuminance
+      state_class: measurement
+      availability:
+        - topic: "esr/status"
+          payload_available: "online"
+          payload_not_available: "offline"
+      device: *esr_device
+
+    # --- 공기질 지수 (ENS160) ---
+    - name: "ESR Air Quality Index"
+      unique_id: esr_aqi
+      state_topic: "esr/sensor/aqi"
+      device_class: aqi
+      state_class: measurement
+      availability:
+        - topic: "esr/status"
+          payload_available: "online"
+          payload_not_available: "offline"
+      device: *esr_device
+
+    # --- CO2 (ENS160) ---
+    - name: "ESR CO2"
+      unique_id: esr_co2
+      state_topic: "esr/sensor/co2"
+      unit_of_measurement: "ppm"
+      device_class: carbon_dioxide
+      state_class: measurement
+      availability:
+        - topic: "esr/status"
+          payload_available: "online"
+          payload_not_available: "offline"
+      device: *esr_device
+
+    # --- TVOC (ENS160) ---
+    - name: "ESR TVOC"
+      unique_id: esr_tvoc
+      state_topic: "esr/sensor/tvoc"
+      unit_of_measurement: "ppb"
+      device_class: volatile_organic_compounds_parts
+      state_class: measurement
+      availability:
+        - topic: "esr/status"
+          payload_available: "online"
+          payload_not_available: "offline"
+      device: *esr_device
+
+    # --- 제스처 인식 결과 (텍스트) ---
+    - name: "ESR Gesture"
+      unique_id: esr_gesture
+      state_topic: "esr/gesture/result"
+      icon: mdi:hand-back-right
+      availability:
+        - topic: "esr/status"
+          payload_available: "online"
+          payload_not_available: "offline"
+      device: *esr_device
+
+    # --- 제스처 신뢰도 (0~1 → % 변환) ---
+    - name: "ESR Gesture Confidence"
+      unique_id: esr_gesture_conf
+      state_topic: "esr/gesture/confidence"
+      unit_of_measurement: "%"
+      state_class: measurement
+      value_template: "{{ (value | float * 100) | round(0) }}"
+      icon: mdi:percent
+      availability:
+        - topic: "esr/status"
+          payload_available: "online"
+          payload_not_available: "offline"
+      device: *esr_device
